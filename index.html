@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Emmy's Day">
+<meta name="theme-color" content="#2F5D50">
+<title>Emmy's Day</title>
+<style>
+  :root{
+    --paper:#FBF7EF;
+    --ink:#2E3440;
+    --pine:#2F5D50;
+    --pine-soft:#E3EEE9;
+    --apricot:#F2A65A;
+    --apricot-soft:#FBE8D3;
+    --line:#E4DDD0;
+    --muted:#7A7568;
+    --danger:#B3423A;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--paper)}
+  body{
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Segoe UI", system-ui, sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    padding:16px 14px 90px;
+    max-width:560px;
+    margin:0 auto;
+  }
+  header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+  h1{font-size:1.5rem;font-weight:800;letter-spacing:-.01em}
+  .clock{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600}
+
+  .daypills{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;-webkit-overflow-scrolling:touch}
+  .daypills button{
+    flex:0 0 auto;border:1.5px solid var(--line);background:#fff;color:var(--ink);
+    border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;font-size:.95rem;cursor:pointer
+  }
+  .daypills button.active{background:var(--pine);border-color:var(--pine);color:#fff}
+  .daypills button.today:not(.active){border-color:var(--pine);color:var(--pine)}
+  .daypills button:focus-visible{outline:3px solid var(--apricot);outline-offset:2px}
+
+  .nowcard{
+    background:var(--pine);color:#fff;border-radius:var(--radius);
+    padding:22px 20px;margin-bottom:16px;position:relative;overflow:hidden
+  }
+  .nowcard .label{font-size:.85rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#CFE3DB;margin-bottom:6px}
+  .nowcard .title{font-size:2.1rem;font-weight:800;line-height:1.1;margin-bottom:8px}
+  .nowcard .note{font-size:1.05rem;color:#E7F1EC;margin-bottom:14px;white-space:pre-line}
+  .nowcard .next{font-size:.98rem;font-weight:700;color:#F6D9B6}
+  .nowbar{position:absolute;left:0;bottom:0;height:6px;background:var(--apricot);transition:width .5s}
+
+  .quiet{background:var(--pine-soft);color:var(--pine);border-radius:var(--radius);padding:18px 20px;margin-bottom:16px;font-weight:700;font-size:1.05rem}
+
+  ul.timeline{list-style:none}
+  ul.timeline li{
+    display:flex;gap:14px;background:#fff;border:1.5px solid var(--line);
+    border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;align-items:flex-start
+  }
+  ul.timeline li.current{border-color:var(--apricot);background:var(--apricot-soft)}
+  ul.timeline li.past{opacity:.55}
+  .t{font-variant-numeric:tabular-nums;font-weight:800;min-width:58px;font-size:1.05rem;padding-top:2px}
+  .body .ti{font-weight:800;font-size:1.12rem}
+  .body .no{color:var(--muted);font-size:.98rem;margin-top:2px;white-space:pre-line}
+  .rowbtns{margin-left:auto;display:flex;gap:6px}
+  .rowbtns button{border:none;background:none;font:inherit;font-weight:700;cursor:pointer;padding:4px 6px;border-radius:8px}
+  .rowbtns .ed{color:var(--pine)}
+  .rowbtns .de{color:var(--danger)}
+
+  .empty{background:#fff;border:1.5px dashed var(--line);border-radius:var(--radius);padding:26px 20px;text-align:center;color:var(--muted);font-weight:600}
+
+  .infocard{background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin:18px 0 6px}
+  .infocard h2{font-size:.85rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--pine);margin-bottom:8px}
+  .infocard .txt{font-size:.98rem;color:var(--ink);white-space:pre-line;line-height:1.5}
+  .infocard textarea{width:100%;font:inherit;padding:10px;border:1.5px solid var(--line);border-radius:10px;min-height:160px;line-height:1.5}
+  .infocard .actions{display:flex;justify-content:flex-end;margin-top:8px}
+  .infocard .actions button{font:inherit;font-weight:700;border-radius:10px;padding:9px 16px;cursor:pointer;border:1.5px solid var(--pine);background:var(--pine);color:#fff}
+
+  .toolbar{
+    position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:10px;
+    padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top, var(--paper) 70%, transparent)
+  }
+  .toolbar button{
+    font:inherit;font-weight:800;border-radius:999px;padding:12px 22px;cursor:pointer;border:1.5px solid var(--pine)
+  }
+  .toolbar .primary{background:var(--pine);color:#fff}
+  .toolbar .ghost{background:#fff;color:var(--pine)}
+  .toolbar button:focus-visible{outline:3px solid var(--apricot);outline-offset:2px}
+
+  form.editrow{
+    background:#fff;border:1.5px solid var(--pine);border-radius:var(--radius);
+    padding:14px;margin-bottom:10px;display:grid;grid-template-columns:90px 1fr;gap:8px
+  }
+  form.editrow input[type=time]{grid-column:1}
+  form.editrow input[type=text]{grid-column:2}
+  form.editrow .full{grid-column:1 / -1}
+  form.editrow input,form.editrow textarea{font:inherit;padding:10px;border:1.5px solid var(--line);border-radius:10px;width:100%}
+  form.editrow textarea{min-height:70px}
+  form.editrow .actions{grid-column:1 / -1;display:flex;gap:8px;justify-content:flex-end}
+  form.editrow .actions button{font:inherit;font-weight:700;border-radius:10px;padding:9px 16px;cursor:pointer;border:1.5px solid var(--pine)}
+  form.editrow .actions .save{background:var(--pine);color:#fff}
+  form.editrow .actions .cancel{background:#fff;color:var(--pine)}
+
+  .copyrow{margin:14px 0 6px;background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .copyrow p{font-weight:700;margin-bottom:8px;font-size:.95rem}
+  .copyrow .targets{display:flex;flex-wrap:wrap;gap:6px}
+  .copyrow .targets button{font:inherit;font-weight:700;border:1.5px solid var(--pine);color:var(--pine);background:#fff;border-radius:999px;padding:6px 12px;cursor:pointer}
+
+  .status{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:999px;font-weight:700;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .3s}
+  .status.show{opacity:1}
+
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Emmy's Day</h1>
+  <div class="clock" id="clock"></div>
+</header>
+
+<nav class="daypills" id="daypills" aria-label="Day of the week"></nav>
+
+<div id="nowarea"></div>
+
+<ul class="timeline" id="timeline"></ul>
+<div id="copyarea"></div>
+<div id="infoarea"></div>
+
+<div class="toolbar">
+  <button class="ghost" id="editbtn">Edit routine</button>
+  <button class="primary" id="addbtn" hidden>Add activity</button>
+</div>
+
+<div class="status" id="status" role="status"></div>
+
+<script>
+const DAYS = ["mon","tue","wed","thu","fri","sat","sun"];
+const DAYNAMES = {mon:"Monday",tue:"Tuesday",wed:"Wednesday",thu:"Thursday",fri:"Friday",sat:"Saturday",sun:"Sunday"};
+const KEY = "emmy-day-v1";
+
+const MILK_NOTE = "120ml milk — warm 25 seconds at 900W in the microwave, lid and teat OFF the bottle.";
+
+const weekday = [
+  {t:"07:00",title:"Wake up",note:MILK_NOTE+"\nThen encourage a wee on the potty or loo."},
+  {t:"07:20",title:"Get dressed & teeth",note:"Clean teeth — she likely won't let you!\nClothes: pants & socks in the top drawer, t-shirts second, shorts third, or dresses in the wardrobe."},
+  {t:"07:40",title:"Bit of breakfast",note:"She might want food or water — banana, cereal, yoghurt, toast etc."},
+  {t:"08:00",title:"Nursery drop-off",note:"Shoes and socks on, into the pram. Take the nursery bag with clean clothes. It's a 7-minute walk — drop any time after 8am.\nBring the pram home, or fold it into the shed — ask us for the gate and door codes."},
+  {t:"17:00",title:"Collect from nursery",note:"Any time between 5 and 5.30pm."},
+  {t:"17:30",title:"Snack",note:"Lolly, toast, yoghurt, apple etc."},
+  {t:"18:30",title:"Bath",note:"About 35°C — no hotter than 37."},
+  {t:"18:50",title:"Moisturise & PJs",note:"Moisturise, pull-ups, PJ top.\n"+MILK_NOTE},
+  {t:"19:00",title:"Milk, stories, teeth",note:"Upstairs to drink her milk, stories, then clean teeth."},
+  {t:"19:15",title:"Bed",note:"Into her sleeping bag. 7–7.15pm depending on how many stories!"}
+];
+
+const weekend = [
+  {t:"07:00",title:"Wake up",note:MILK_NOTE+"\nThen encourage a wee on the potty or loo."},
+  {t:"08:00",title:"Breakfast",note:"Porridge with banana, cereal or toast — she'll tell you!"},
+  {t:"10:00",title:"Snack",note:"Oaty bar, fruit, rice cakes etc."},
+  {t:"10:30",title:"Morning outing",note:"Park (St George's or Swaby Gardens playground), a walk, Lockdown Bakehouse for a babycino, or Earlsfield Grocer at the end of Vanderbilt Road."},
+  {t:"12:00",title:"Lunch",note:"Spaghetti hoops and toast, pitta bread, cheese, ham etc., plus a yoghurt."},
+  {t:"12:45",title:"Nap",note:"About an hour — roughly 12.45 to 1ish start."},
+  {t:"14:30",title:"Snack",note:"Ice cream?!"},
+  {t:"15:00",title:"Play or outing",note:"See the ideas at the bottom of the page."},
+  {t:"17:00",title:"Tea",note:"Pasta."},
+  {t:"18:30",title:"Bath",note:"About 35°C — no hotter than 37."},
+  {t:"18:50",title:"Moisturise & PJs",note:"Moisturise, pull-ups, PJ top.\n"+MILK_NOTE},
+  {t:"19:00",title:"Milk, stories, teeth",note:"Upstairs to drink her milk, stories, then clean teeth."},
+  {t:"19:15",title:"Bed",note:"Into her sleeping bag. 7–7.15pm depending on how many stories!"}
+];
+
+const DEFAULT_INFO =
+"Activity ideas: the park (St George's or Swaby Gardens playground), a walk, Lockdown Bakehouse for a babycino, or Earlsfield Grocer for ice cream at the end of Vanderbilt Road.\n\n" +
+"Where clothes live: pants and socks in the top drawer, t-shirts in the second, shorts in the third — or dresses in the wardrobe.";
+
+function defaultData(){
+  const days = {};
+  ["mon","tue","wed","thu","fri"].forEach(d => days[d] = JSON.parse(JSON.stringify(weekday)));
+  ["sat","sun"].forEach(d => days[d] = JSON.parse(JSON.stringify(weekend)));
+  return {days, info: DEFAULT_INFO};
+}
+
+let data = null;
+let editing = false;
+let editingInfo = false;
+let selectedDay = DAYS[(new Date().getDay()+6)%7];
+let editIndex = null;
+
+function todayKey(){ return DAYS[(new Date().getDay()+6)%7]; }
+function mins(t){ const [h,m]=t.split(":").map(Number); return h*60+m; }
+function nowMins(){ const n=new Date(); return n.getHours()*60+n.getMinutes(); }
+function fmtClock(){ const n=new Date(); return n.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}); }
+
+function showStatus(msg){
+  const s=document.getElementById("status");
+  s.textContent=msg; s.classList.add("show");
+  setTimeout(()=>s.classList.remove("show"),2200);
+}
+
+function load(){
+  try{
+    data = JSON.parse(localStorage.getItem(KEY));
+    if(!data || !data.days) throw new Error("no data");
+    if(data.info===undefined) data.info = DEFAULT_INFO;
+  }catch(e){
+    data = defaultData();
+  }
+  render();
+}
+function save(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify(data));
+    showStatus("Saved on this phone");
+  }catch(e){
+    showStatus("Couldn't save — try again");
+  }
+  render();
+}
+
+function sortedDay(d){
+  return (data.days[d]||[]).slice().sort((a,b)=>mins(a.t)-mins(b.t));
+}
+
+function renderDayPills(){
+  const nav = document.getElementById("daypills");
+  nav.innerHTML = "";
+  DAYS.forEach(d=>{
+    const b=document.createElement("button");
+    b.textContent = DAYNAMES[d].slice(0,3);
+    b.setAttribute("aria-label", DAYNAMES[d]);
+    if(d===selectedDay) b.classList.add("active");
+    if(d===todayKey()) b.classList.add("today");
+    b.onclick=()=>{ selectedDay=d; editIndex=null; render(); };
+    nav.appendChild(b);
+  });
+}
+
+function renderNow(){
+  const area = document.getElementById("nowarea");
+  area.innerHTML = "";
+  if(editing || selectedDay!==todayKey()) return;
+  const list = sortedDay(selectedDay);
+  if(!list.length) return;
+  const n = nowMins();
+  let cur=null, next=null;
+  for(let i=0;i<list.length;i++){
+    if(mins(list[i].t)<=n) cur=list[i];
+    if(mins(list[i].t)>n){ next=list[i]; break; }
+  }
+  if(!cur){
+    const q=document.createElement("div");
+    q.className="quiet";
+    q.textContent = next ? `Nothing yet — first up at ${next.t}: ${next.title}` : "Nothing planned today";
+    area.appendChild(q);
+    return;
+  }
+  const card=document.createElement("div");
+  card.className="nowcard";
+  let pct=100;
+  if(next){
+    const span = mins(next.t)-mins(cur.t);
+    pct = span>0 ? Math.min(100, Math.round((n-mins(cur.t))/span*100)) : 100;
+  }
+  card.innerHTML = `
+    <div class="label">Right now · started ${cur.t}</div>
+    <div class="title"></div>
+    ${cur.note ? '<div class="note"></div>' : ''}
+    <div class="next">${next ? `Next: ${next.title} at ${next.t}` : "Last thing today"}</div>
+    <div class="nowbar" style="width:${pct}%"></div>`;
+  card.querySelector(".title").textContent = cur.title;
+  if(cur.note) card.querySelector(".note").textContent = cur.note;
+  area.appendChild(card);
+}
+
+function editForm(entry, idx){
+  const f=document.createElement("form");
+  f.className="editrow";
+  f.innerHTML = `
+    <input type="time" required value="${entry?entry.t:""}" aria-label="Time">
+    <input type="text" required placeholder="Activity (e.g. Nap)" aria-label="Activity">
+    <textarea class="full" placeholder="Notes for whoever's looking after her (optional)" aria-label="Notes"></textarea>
+    <div class="actions">
+      <button type="button" class="cancel">Cancel</button>
+      <button type="submit" class="save">Save</button>
+    </div>`;
+  const ti=f.querySelector("input[type=time]"), ac=f.querySelector("input[type=text]"), no=f.querySelector("textarea");
+  if(entry){ ac.value=entry.title; no.value=entry.note||""; }
+  f.querySelector(".cancel").onclick=()=>{ editIndex=null; render(); };
+  f.onsubmit=(e)=>{
+    e.preventDefault();
+    const item={t:ti.value,title:ac.value.trim(),note:no.value.trim()};
+    if(!item.t || !item.title) return;
+    if(idx==="new") data.days[selectedDay].push(item);
+    else data.days[selectedDay][idx]=item;
+    editIndex=null;
+    save();
+  };
+  return f;
+}
+
+function renderTimeline(){
+  const ul=document.getElementById("timeline");
+  ul.innerHTML="";
+  const raw = data.days[selectedDay]||[];
+  const list = raw.map((e,i)=>({...e, _i:i})).sort((a,b)=>mins(a.t)-mins(b.t));
+  const n=nowMins();
+  const isToday = selectedDay===todayKey();
+
+  if(!list.length && editIndex!=="new"){
+    const d=document.createElement("div");
+    d.className="empty";
+    d.textContent="Nothing here yet. Tap Add activity to start this day.";
+    ul.appendChild(d);
+  }
+
+  let currentIdx=-1;
+  if(isToday){
+    list.forEach((e,i)=>{ if(mins(e.t)<=n) currentIdx=i; });
+  }
+
+  list.forEach((e,i)=>{
+    if(editing && editIndex===e._i){
+      const li=document.createElement("li");
+      li.style.display="block"; li.style.border="none"; li.style.background="none"; li.style.padding="0";
+      li.appendChild(editForm(e,e._i));
+      ul.appendChild(li);
+      return;
+    }
+    const li=document.createElement("li");
+    if(isToday && !editing){
+      if(i===currentIdx) li.classList.add("current");
+      else if(i<currentIdx) li.classList.add("past");
+    }
+    li.innerHTML=`<div class="t">${e.t}</div><div class="body"><div class="ti"></div>${e.note?'<div class="no"></div>':''}</div>`;
+    li.querySelector(".ti").textContent=e.title;
+    if(e.note) li.querySelector(".no").textContent=e.note;
+    if(editing){
+      const btns=document.createElement("div");
+      btns.className="rowbtns";
+      const ed=document.createElement("button"); ed.className="ed"; ed.textContent="Edit";
+      ed.onclick=()=>{ editIndex=e._i; render(); };
+      const de=document.createElement("button"); de.className="de"; de.textContent="Delete";
+      de.onclick=()=>{ data.days[selectedDay].splice(e._i,1); save(); };
+      btns.append(ed,de);
+      li.appendChild(btns);
+    }
+    ul.appendChild(li);
+  });
+
+  if(editing && editIndex==="new"){
+    const li=document.createElement("li");
+    li.style.display="block"; li.style.border="none"; li.style.background="none"; li.style.padding="0";
+    li.appendChild(editForm(null,"new"));
+    ul.appendChild(li);
+    li.querySelector("input").focus();
+  }
+}
+
+function renderCopy(){
+  const area=document.getElementById("copyarea");
+  area.innerHTML="";
+  if(!editing) return;
+  const box=document.createElement("div");
+  box.className="copyrow";
+  const p=document.createElement("p");
+  p.textContent=`Copy ${DAYNAMES[selectedDay]}'s routine to:`;
+  const targets=document.createElement("div");
+  targets.className="targets";
+  DAYS.filter(d=>d!==selectedDay).forEach(d=>{
+    const b=document.createElement("button");
+    b.textContent=DAYNAMES[d].slice(0,3);
+    b.onclick=()=>{
+      data.days[d]=JSON.parse(JSON.stringify(data.days[selectedDay]||[]));
+      save();
+      showStatus(`Copied to ${DAYNAMES[d]}`);
+    };
+    targets.appendChild(b);
+  });
+  const all=document.createElement("button");
+  all.textContent="All days";
+  all.onclick=()=>{
+    const src=JSON.stringify(data.days[selectedDay]||[]);
+    DAYS.forEach(d=>{ if(d!==selectedDay) data.days[d]=JSON.parse(src); });
+    save();
+    showStatus("Copied to every day");
+  };
+  targets.appendChild(all);
+  box.append(p,targets);
+  area.appendChild(box);
+}
+
+function renderInfo(){
+  const area=document.getElementById("infoarea");
+  area.innerHTML="";
+  const box=document.createElement("div");
+  box.className="infocard";
+  const h=document.createElement("h2");
+  h.textContent="Good to know";
+  box.appendChild(h);
+  if(editing && editingInfo){
+    const ta=document.createElement("textarea");
+    ta.value=data.info||"";
+    const actions=document.createElement("div");
+    actions.className="actions";
+    const btn=document.createElement("button");
+    btn.textContent="Save notes";
+    btn.onclick=()=>{ data.info=ta.value.trim(); editingInfo=false; save(); };
+    actions.appendChild(btn);
+    box.append(ta,actions);
+  }else{
+    const t=document.createElement("div");
+    t.className="txt";
+    t.textContent=data.info||"";
+    box.appendChild(t);
+    if(editing){
+      const actions=document.createElement("div");
+      actions.className="actions";
+      const btn=document.createElement("button");
+      btn.textContent="Edit notes";
+      btn.onclick=()=>{ editingInfo=true; render(); };
+      actions.appendChild(btn);
+      box.appendChild(actions);
+    }
+  }
+  area.appendChild(box);
+}
+
+function render(){
+  document.getElementById("clock").textContent = fmtClock();
+  renderDayPills();
+  renderNow();
+  renderTimeline();
+  renderCopy();
+  renderInfo();
+  document.getElementById("editbtn").textContent = editing ? "Done" : "Edit routine";
+  document.getElementById("addbtn").hidden = !editing;
+}
+
+document.getElementById("editbtn").onclick=()=>{
+  editing=!editing; editIndex=null; editingInfo=false; render();
+};
+document.getElementById("addbtn").onclick=()=>{
+  editIndex="new"; render();
+};
+
+setInterval(()=>{ if(!editing) render(); }, 30000);
+load();
+</script>
+</body>
+</html>
